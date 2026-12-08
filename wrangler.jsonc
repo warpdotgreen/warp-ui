@@ -1,0 +1,13 @@
+// Cloudflare Workers config: serves the static export in ./out.
+// Built with NEXT_PUBLIC_DEPLOY_TARGET=cloudflare; deployed by .github/workflows/cloudflare.yml.
+// The account comes from the CLOUDFLARE_ACCOUNT_ID environment variable.
+{
+  "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
+  "name": "warp-ui",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./out",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}
