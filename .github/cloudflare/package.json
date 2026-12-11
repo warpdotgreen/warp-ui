@@ -1,0 +1,8 @@
+{
+  "name": "warp-ui-cloudflare-deploy",
+  "private": true,
+  "description": "Pinned wrangler for .github/workflows/cloudflare.yml. Kept apart from the app's dependencies so the deploy job never installs or runs them.",
+  "devDependencies": {
+    "wrangler": "4.171.1"
+  }
+}

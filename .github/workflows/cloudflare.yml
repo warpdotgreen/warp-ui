@@ -1,9 +1,19 @@
 # Deploys the site to Cloudflare Workers alongside the existing Vercel deployment.
 #
+# - Pushes to master deploy the production Worker (warp-ui).
+# - Pull requests from this repository get their own preview URL on a separate Worker
+#   (warp-ui-preview), and a comment on the pull request links to it.
+#
 # This never blocks or changes Vercel: Vercel builds through its own Git integration and
-# doesn't set NEXT_PUBLIC_DEPLOY_TARGET, so its build is unchanged. Every job here is
-# continue-on-error, and the deploy step skips with a warning until the
-# CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets are set.
+# doesn't set NEXT_PUBLIC_DEPLOY_TARGET, so its build is unchanged. Both jobs here are
+# continue-on-error, and deploys skip with a warning until the CLOUDFLARE_API_TOKEN and
+# CLOUDFLARE_ACCOUNT_ID repository secrets are set.
+#
+# The work is split in two so the Cloudflare token is never in a job that installs or runs
+# the app's dependencies:
+# - build installs the app and builds the static export, with no secrets.
+# - deploy takes only the built files and a wrangler pinned by its own lockfile
+#   (.github/cloudflare), installed without install scripts.
 name: Cloudflare
 
 on:
@@ -12,24 +22,28 @@ on:
   pull_request:
   workflow_dispatch:
 
-permissions:
-  contents: read
+permissions: {}
 
-# Superseded pull request builds are cancelled; a deploy from master always runs to completion.
+# Superseded pull request runs are cancelled; a deploy from master always runs to completion.
 concurrency:
   group: cloudflare-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  build-and-deploy:
+  build:
     runs-on: ubuntu-latest
     continue-on-error: true
+    timeout-minutes: 30
+    permissions:
+      contents: read
     env:
       NEXT_PUBLIC_DEPLOY_TARGET: cloudflare
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: npm
@@ -39,16 +53,133 @@ jobs:
       - name: Build static export
         run: npx next build
 
-      # Only master deploys. Pull requests, and manual runs from any other branch, only check
-      # that the static export builds.
-      - name: Deploy to Cloudflare Workers
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: static-export
+          path: out
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    needs: build
+    # Only master deploys to production; manual runs from other branches only build.
+    # Pull requests from forks can't read the secrets, so they only build too.
+    if: >-
+      needs.build.result == 'success' && (
+        (github.event_name != 'pull_request' && github.ref == 'refs/heads/master') ||
+        (github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository)
+      )
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write # preview link comment
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER: ./.github/cloudflare/node_modules/.bin/wrangler
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - name: Check Cloudflare secrets
+        id: secrets
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "::warning::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID secrets not set; skipping Cloudflare deploy."
-            exit 0
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
           fi
-          npx --yes wrangler@4.171.1 deploy
+
+      # Only the Worker config and the pinned wrangler are needed here, not the app source.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.secrets.outputs.configured == 'true'
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            wrangler.jsonc
+            .github/cloudflare
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.secrets.outputs.configured == 'true'
+        with:
+          node-version: 24
+
+      - name: Install pinned wrangler
+        if: steps.secrets.outputs.configured == 'true'
+        working-directory: .github/cloudflare
+        run: npm ci --ignore-scripts
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.secrets.outputs.configured == 'true'
+        with:
+          name: static-export
+          path: out
+
+      - name: Deploy production
+        if: steps.secrets.outputs.configured == 'true' && github.event_name != 'pull_request'
+        run: |
+          "$WRANGLER" deploy
+          echo "Deployed the production Worker \`warp-ui\` from \`${GITHUB_SHA::7}\`." >> "$GITHUB_STEP_SUMMARY"
+
+      # Each pull request gets its own alias (pr-<number>) on the warp-ui-preview Worker, so
+      # pull request code never becomes a version of the production Worker.
+      - name: Deploy pull request preview
+        id: preview
+        if: steps.secrets.outputs.configured == 'true' && github.event_name == 'pull_request'
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.ndjson
+        run: |
+          upload() {
+            "$WRANGLER" versions upload --name warp-ui-preview --preview-alias "pr-$PR_NUMBER"
+          }
+          # A version can only be uploaded to a Worker that exists, so the first preview ever
+          # creates warp-ui-preview with a normal deploy and then uploads.
+          if ! upload; then
+            echo "::notice::Upload failed; creating the warp-ui-preview Worker and retrying."
+            rm -f "$WRANGLER_OUTPUT_FILE_PATH"
+            "$WRANGLER" deploy --name warp-ui-preview
+            upload
+          fi
+          url="$(node -e '
+            const fs = require("fs");
+            const entries = fs.readFileSync(process.argv[1], "utf8").trim().split("\n").map((l) => JSON.parse(l));
+            const upload = entries.reverse().find((e) => e.type === "version-upload");
+            process.stdout.write((upload && (upload.preview_alias_url || upload.preview_url)) || "");
+          ' "$WRANGLER_OUTPUT_FILE_PATH")"
+          if [ -z "$url" ]; then
+            echo "::error::wrangler did not report a preview URL."
+            exit 1
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Preview: $url" >> "$GITHUB_STEP_SUMMARY"
+
+      # One comment per pull request, updated in place on every push.
+      - name: Comment preview link
+        if: always() && steps.secrets.outputs.configured == 'true' && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PREVIEW_URL: ${{ steps.preview.outputs.url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          marker='<!-- cloudflare-preview -->'
+          if [ -n "$PREVIEW_URL" ]; then
+            status="**Cloudflare preview:** $PREVIEW_URL"
+          else
+            status="**Cloudflare preview failed.** See the [workflow run]($RUN_URL)."
+          fi
+          # shellcheck disable=SC2016 # the backticks in the printf format are literal Markdown
+          body="$(printf '%s\n%s\n\nBuilt from `%s`. This is the mainnet build, updated on every push.' \
+            "$marker" "$status" "${HEAD_SHA::7}")"
+          comment_id="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --paginate \
+            --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n 1)"
+          if [ -n "$comment_id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" -f body="$body" > /dev/null
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" -f body="$body" > /dev/null
+          fi

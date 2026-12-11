@@ -1,10 +1,13 @@
 // Cloudflare Workers config: serves the static export in ./out.
 // Built with NEXT_PUBLIC_DEPLOY_TARGET=cloudflare; deployed by .github/workflows/cloudflare.yml.
+// Pull request previews use this same config with the name overridden to warp-ui-preview.
 // The account comes from the CLOUDFLARE_ACCOUNT_ID environment variable.
 {
   "$schema": "https://unpkg.com/wrangler@4/config-schema.json",
   "name": "warp-ui",
   "compatibility_date": "2026-12-01",
+  // Needed for the per-pull-request preview links.
+  "preview_urls": true,
   "assets": {
     "directory": "./out",
     "html_handling": "auto-trailing-slash",
