@@ -15,12 +15,13 @@ on:
 permissions:
   contents: read
 
+# Superseded pull request builds are cancelled; a deploy from master always runs to completion.
 concurrency:
   group: cloudflare-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  deploy:
+  build-and-deploy:
     runs-on: ubuntu-latest
     continue-on-error: true
     env:
@@ -38,9 +39,10 @@ jobs:
       - name: Build static export
         run: npx next build
 
-      # Pull requests only check that the static export builds; deploys happen on master.
+      # Only master deploys. Pull requests, and manual runs from any other branch, only check
+      # that the static export builds.
       - name: Deploy to Cloudflare Workers
-        if: github.event_name != 'pull_request'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
