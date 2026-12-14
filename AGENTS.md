@@ -148,7 +148,7 @@ This UI constructs transactions for real money. A mistake here usually does not 
 **Browser state**
 - localStorage keys in use: `walletConnected`, `walletAddress`, `bls_retries`, `beta-banner-closed`, the WalletConnect stores prefixed `sage-wc-data:` and `chia-wc-data:`, plus wagmi/Web3Modal's own keys.
 - Disconnecting Sage or WalletConnect calls `localStorage.clear()`, which also drops the EVM wallet session and every key above.
-- `wc/page.tsx` writes wagmi's store by hand with mainnet chain ids (`8453`, `1`) regardless of `TESTNET`.
+- `wc/page.tsx` writes wagmi's store by hand, using the chain ids of `BASE_NETWORK` and `ETHEREUM_NETWORK` from `config.tsx`.
 - BLS runs from wasm. `initializeBLSWithRetries` plus the `bls_retries` reload loop in Steps 1 and 3 exist because initialisation fails intermittently. The wasm is served through the CopyPlugin entry and the `/:path*/blsjs.wasm` rewrite in `next.config.mjs`.
 
 **Rendering constraints**
