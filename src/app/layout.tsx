@@ -29,7 +29,8 @@ export default function UILayout({ children }: { children: React.ReactNode }) {
             }
           }}
         />
-        <Analytics />
+        {/* Vercel Analytics only works on Vercel; skip it on the Cloudflare build. */}
+        {process.env.NEXT_PUBLIC_DEPLOY_TARGET !== 'cloudflare' && <Analytics />}
       </body>
     </html>
   )
