@@ -85,6 +85,12 @@ export class CustomWalletConnectStorage {
         const prefixedKey = this.getPrefixedKey(key);
         localStorage.removeItem(prefixedKey);
     }
+
+    // Removes only this storage's keys, leaving the EVM wallet session and other app state alone.
+    clear(): void {
+        const keys = Object.keys(localStorage).filter(key => key.startsWith(this.prefix + ':'));
+        keys.forEach(key => localStorage.removeItem(key));
+    }
 }
 
 /*
@@ -104,11 +110,13 @@ function getFingerprint(session: SessionTypes.Struct) {
   return session.namespaces.chia.accounts[0].split(':').pop()
 }
 
+const storage = new CustomWalletConnectStorage("chia-wc-data")
+
 async function getClient() {
   const signClient = await SignClient.init({
     projectId: WALLETCONNECT_PROJECT_ID_XCH,
     metadata: xchWcMetadata,
-    storage: new CustomWalletConnectStorage("chia-wc-data")
+    storage,
   })
 
   return signClient
@@ -218,8 +226,8 @@ async function disconnectWC() {
   } catch(_) {
     console.log(_);
   } finally {
-    console.log('Clearing local storage...')
-    localStorage.clear()
+    console.log('Clearing WalletConnect storage...')
+    storage.clear()
   }
 }
 

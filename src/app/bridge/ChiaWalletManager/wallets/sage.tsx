@@ -48,10 +48,12 @@ async function reset(signClient: SignClient) {
   })
 }
 
+const storage = new CustomWalletConnectStorage("sage-wc-data")
+
 const signClient = SignClient.init({
   projectId: WALLETCONNECT_PROJECT_ID_XCH,
   metadata: xchWcMetadata,
-  storage: new CustomWalletConnectStorage("sage-wc-data")
+  storage,
 })
 
 async function getClient() {
@@ -156,8 +158,8 @@ async function disconnectSage() {
   } catch(_) {
     console.log(_);
   } finally {
-    console.log('Clearing local storage...')
-    localStorage.clear()
+    console.log('Clearing Sage WalletConnect storage...')
+    storage.clear()
   }
 }
 
