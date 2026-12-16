@@ -91,31 +91,25 @@ export const CHIA_NETWORK: Network = TESTNET ? {
   explorerUrl: 'https://spacescan.io/',
   explorer2Url: 'https://xchscan.com/',
   messageToll: BigInt(1000000000),
-  signatureThreshold: 6,
+  signatureThreshold: 4,
   validatorInfos: [
-    "8d7b289831084afb41ec99d4ccd781b0a7e5c01fb9a1d3a6e0af70582bb2c7ff3bc36d657e7bfba60e5119d62bd30993",
     "b4c92890f9dfdf47d674943a8acbdb4b695c6936d79c66c62a5679c2dc2fe649ba11431f474ff0b168cf709515e0b6e6",
     "a8fcd9e4afef11b5e7072dc418849189bf14c75b40d9cb5b2f5b6657c27f1a119381304b7bc4fe7aad33ced25f63bf76",
     "989eaa2133912b060485b633ff2ab9063788472857514970fa521407fd4ac36f65aa35e723c736f5f77f36fed0f7064c",
     "8b9d5443a67c74229427c2f917138ec23032892df8302d209f25e8f8ff8192303d82dbab603b50e207da94887fc8c446",
     "b59977c6144eb5e666c7276fda1bf15a1ee23ca57f63487ae8c5694d69a7eac24ed3036d8562749f4586f10a2d51f3eb",
-    "ada250cbdf981a00cc69fa24e326d5528e6f7d3d5283ee8e788ae018ddc511cc4bde6e7de0919c5e37ac5af97f47ba35",
     "abb4408a3e0c9cfb14f2b0bd27265a7650c3d1d916e9ac3ef8d2a91558364ce4610575c7339767d1ffdd52ffff085d50",
-    "8efc3b506c75e91a66357f9b965721434074ea148fd54d25dce8371a8496f9f66f6bb811fafa73d77798eb9e02d0bf7f",
     "a166b08281b6f29d858e1723a85ca4581740b09ad3f38f35db5038ebd06162cf45d41d13acb290b392db3b10dbb230eb",
     "c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
   ],
-  multisigThreshold: 6,
+  multisigThreshold: 4,
   multisigInfos: [
-    "b63871fbc72a7ff07d8f2419c8d3bbe1ac557d3cbf367761d08a1a1209dd285358124845151381da912751e33bd7ffa8",
     "8d5ca1a64a587c2fe7603a6933d335ad01a50f0187085981651d617ffaffce9d57ad25680813a030665fabef12075811",
     "aa5ea815c1c0e70882b532bb7462a2d8ba68817a4ccfb728214382217b671fd534e19b869ad404ecd5c7852520c6f0c0",
     "b2ee00a2e657ee8bb818999f56ec781c4b10a04919eb061904e44bc96f022e47a75454b1d63796ea6eff8fcf2932d8ca",
     "9322d4a1f8d078b81ea674947ba2420f4175f38483d7ac60dc3ff4de3d27cf33bb1c06cb7638467536ef766533a7ad79",
     "a7b9970795c085979ca94b54e5c1b8e4ee96104dac690c01175b138b327c85e2537e53dc97189ecca57b629d3283bdca",
-    "813dcc8c4870df68416f14253a559aa0e088db84a46b9fe3e442eb6dbc2a1cb5381e2e862927a2743a1903889aadad1b",
     "b5bd04adb90273d97a458b5e42d4930ab35643203131c22d53ac312026da74fda64c71216fc6db263063262266c45727",
-    "84b00e171a571b5904e48cdf456bf2861d37f01961c8b641a66974c70f49393fc55ba4b05543ca2894e8f6c7daad0719",
     "836324ba44d7e1f2290a1ccf4c3c2d064c5047619981198ec4059165d85c06a1fd214da2b1b58603254f9b48637a9db1",
     "c00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
   ],
@@ -158,17 +152,14 @@ export const ETHEREUM_NETWORK: Network = TESTNET ? {
   // rpcUrl: 'https://ethereum-rpc.publicnode.com',
   explorerUrl: 'https://etherscan.io',
   messageToll: ethers.parseEther("0.00001"),
-  signatureThreshold: 6,
+  signatureThreshold: 4,
   validatorInfos: [
-    "0x12a67BDC9a74dc0Bde185d6cA03480a16BFB0E96",
     "0x0838a3f6B6465BF44898c91B89823B4D743001Cb",
     "0x9b03A7e2868B922D0f24bedC63145EDb04697A60",
     "0xDd0f7b677cD79A28Faf43A1140251fd804341943",
     "0xCEc9e92B3C9D7fd7f8211FB8CaD24ba064A9185c",
     "0x9EC3559492Cd4F1109EE6467B052184F79C28fe7",
-    "0xe456b36224f163242778db6C877eaED81922166F",
     "0xAd2169657d32B302a6519C545B5425608e4aC4E2",
-    "0x8094548A72eadAC2742F368E9e8Bf644FF17D03f",
     "0x5110FB4762021ad3954Bdf2caBF4510C0ACd6d2f"
   ],
   confirmationMinHeight: 64,
@@ -212,17 +203,14 @@ export const BASE_NETWORK: Network = TESTNET ? {
   // rpcUrl: 'https://mainnet.base.org',
   explorerUrl: 'https://basescan.org',
   messageToll: ethers.parseEther("0.00001"),
-  signatureThreshold: 6,
+  signatureThreshold: 4,
   validatorInfos: [
-    "0x12a67BDC9a74dc0Bde185d6cA03480a16BFB0E96",
     "0x0838a3f6B6465BF44898c91B89823B4D743001Cb",
     "0x9b03A7e2868B922D0f24bedC63145EDb04697A60",
     "0xDd0f7b677cD79A28Faf43A1140251fd804341943",
     "0xCEc9e92B3C9D7fd7f8211FB8CaD24ba064A9185c",
     "0x9EC3559492Cd4F1109EE6467B052184F79C28fe7",
-    "0xe456b36224f163242778db6C877eaED81922166F",
     "0xAd2169657d32B302a6519C545B5425608e4aC4E2",
-    "0x8094548A72eadAC2742F368E9e8Bf644FF17D03f",
     "0x5110FB4762021ad3954Bdf2caBF4510C0ACd6d2f"
   ],
   confirmationMinHeight: 64,
@@ -1378,15 +1366,12 @@ export const NOSTR_CONFIG = {
     "wss://warpgreen-testnet-relay.midl.dev",
     "wss://relay.testnet.giritec.com"
   ] : [
-    "wss://relay.fireacademy.io",
     "wss://relay.bufflehead.org",
     "wss://xch-relay.tns.cx",
     "wss://relay.spacescan.io",
     "wss://relay.chainhq.tech",
     "wss://relay.ozonewallet.io",
-    "wss://warpgreen-relay.232220.xyz",
     "wss://relay.msmc.dev",
-    "wss://warpgreen-mainnet-relay.midl.dev",
     "wss://relay.giritec.com"
   ],
   validatorKeys: TESTNET ? [
@@ -1401,15 +1386,12 @@ export const NOSTR_CONFIG = {
     "38c4190c961bfbc0a23b2c274c36fd6ccad5d50033e8bb263fc4aa23930ededf",
     "b94fe9fd1a47f33bdf1aa6cbf295734e6fc7fdf2d210403edc8b177801c0a849"
   ] : [
-    "db5790fd1aac8f0cb60879cd468b0cc845e5b692350ef7a26d4776c4f6da3776",
     "ad4bc8487872b07d5acd9dd4ee11906e107a97945f2141eb60d6f0880c29f8e7",
     "85146a6d0a14a2ae1e8eaa27142f7880caf5fe4428e11fb1fcdc0dc010a8829a",
     "ca0085b5cae15bcc80740bb62ab3688cee8fc88dd9520edf23ce120217e653e5",
     "5e9a145844238c5968c79a86fa614acc79edd1628e2267e06495a0b2e4aab7ba",
     "7eff2950197deca52b67901a9641f4e4aac84b8bdd973d44edc6d73fb98af259",
-    "7567a34d43e5fbed05afe8b085eadf2462a9f9cf8e1bbb53701ecb9e04e8c09c",
     "10eade3fefcf87d15235bf23e9e6c23bef85aac2762badabe18567fe603c1945",
-    "e0a2e65ee292aff65b0fa92a74541a4e5b54f2919bfa6dba08e7df25b4300fb6",
     "2239f413ce7b399ad1e91e2fb4742960d73637b87a3616c4a28771cc84fb648e"
   ]
 }
