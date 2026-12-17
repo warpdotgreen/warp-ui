@@ -39,8 +39,8 @@ jobs:
     env:
       NEXT_PUBLIC_DEPLOY_TARGET: cloudflare
       # Browser-facing mainnet EVM RPC URLs, inlined into the build. They come from repository
-      # variables, not secrets: anything in a NEXT_PUBLIC_* value is public. When a variable
-      # isn't set it expands to an empty string and config.tsx falls back to its built-in URL.
+      # variables, not secrets: anything in a NEXT_PUBLIC_* value is public. Both are required:
+      # an unset variable expands to an empty string and the mainnet build fails.
       NEXT_PUBLIC_ETHEREUM_RPC_URL: ${{ vars.NEXT_PUBLIC_ETHEREUM_RPC_URL }}
       NEXT_PUBLIC_BASE_RPC_URL: ${{ vars.NEXT_PUBLIC_BASE_RPC_URL }}
     steps:

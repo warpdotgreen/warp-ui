@@ -6,6 +6,15 @@ import { getWrappedERC20AssetID } from "./drivers/erc20bridge"
 
 export const TESTNET = process.env.NEXT_PUBLIC_TESTNET === "true";
 
+// Mainnet EVM RPC URLs have no built-in default. Fail the build rather than ship a bundle with no RPC.
+// Pass the literal `process.env.NEXT_PUBLIC_*` expression so Next.js inlines it.
+function requireEnv(name: string, value: string | undefined): string {
+  if (!value) {
+    throw new Error(`${name} must be set for mainnet builds (see .env.example)`)
+  }
+  return value
+}
+
 export const WATCHER_API_ROOT = TESTNET ? 'https://watcher-api.testnet.warp.green/' : 'https://watcher-api.warp.green/';
 export const STATUS_URL = TESTNET ? 'https://warp-validators.bufflehead.org/' : 'https://status.warp.green/';
 
@@ -148,8 +157,7 @@ export const ETHEREUM_NETWORK: Network = TESTNET ? {
   id: 'eth',
   type: NetworkType.EVM,
   chainId: mainnet.id,
-  // Set NEXT_PUBLIC_ETHEREUM_RPC_URL at build time to override (see .env.example).
-  rpcUrl: process.env.NEXT_PUBLIC_ETHEREUM_RPC_URL || 'https://mainnet.infura.io/v3/fe4978ed90a14204a6db4d5ac1f42250',
+  rpcUrl: requireEnv('NEXT_PUBLIC_ETHEREUM_RPC_URL', process.env.NEXT_PUBLIC_ETHEREUM_RPC_URL),
   // rpcUrl: 'https://ethereum-rpc.publicnode.com',
   explorerUrl: 'https://etherscan.io',
   messageToll: ethers.parseEther("0.00001"),
@@ -200,8 +208,7 @@ export const BASE_NETWORK: Network = TESTNET ? {
   id: 'bse',
   chainId: base.id,
   type: NetworkType.EVM,
-  // Set NEXT_PUBLIC_BASE_RPC_URL at build time to override (see .env.example).
-  rpcUrl: process.env.NEXT_PUBLIC_BASE_RPC_URL || 'https://base-mainnet.infura.io/v3/fe4978ed90a14204a6db4d5ac1f42250',
+  rpcUrl: requireEnv('NEXT_PUBLIC_BASE_RPC_URL', process.env.NEXT_PUBLIC_BASE_RPC_URL),
   // rpcUrl: 'https://mainnet.base.org',
   explorerUrl: 'https://basescan.org',
   messageToll: ethers.parseEther("0.00001"),
