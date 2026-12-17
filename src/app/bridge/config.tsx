@@ -148,7 +148,9 @@ export const ETHEREUM_NETWORK: Network = TESTNET ? {
   id: 'eth',
   type: NetworkType.EVM,
   chainId: mainnet.id,
-  rpcUrl: 'https://mainnet.infura.io/v3/fe4978ed90a14204a6db4d5ac1f42250',
+  // NEXT_PUBLIC_ETHEREUM_RPC_URL overrides the legacy Infura URL; unset or empty falls back to it,
+  // so builds without the variable (e.g. Vercel) keep working.
+  rpcUrl: process.env.NEXT_PUBLIC_ETHEREUM_RPC_URL || 'https://mainnet.infura.io/v3/fe4978ed90a14204a6db4d5ac1f42250',
   // rpcUrl: 'https://ethereum-rpc.publicnode.com',
   explorerUrl: 'https://etherscan.io',
   messageToll: ethers.parseEther("0.00001"),
@@ -199,7 +201,8 @@ export const BASE_NETWORK: Network = TESTNET ? {
   id: 'bse',
   chainId: base.id,
   type: NetworkType.EVM,
-  rpcUrl: 'https://base-mainnet.infura.io/v3/fe4978ed90a14204a6db4d5ac1f42250',
+  // NEXT_PUBLIC_BASE_RPC_URL overrides the legacy Infura URL; unset or empty falls back to it.
+  rpcUrl: process.env.NEXT_PUBLIC_BASE_RPC_URL || 'https://base-mainnet.infura.io/v3/fe4978ed90a14204a6db4d5ac1f42250',
   // rpcUrl: 'https://mainnet.base.org',
   explorerUrl: 'https://basescan.org',
   messageToll: ethers.parseEther("0.00001"),

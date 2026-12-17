@@ -36,7 +36,7 @@ There are **no automated tests and no CI workflows**. `npm run lint` and `npm ru
 
 ## Mainnet vs testnet
 
-One env var, read in one place:
+The network is chosen by one env var, read in one place:
 
 ```ts
 // src/app/bridge/config.tsx
@@ -47,7 +47,16 @@ export const TESTNET = process.env.NEXT_PUBLIC_TESTNET === "true";
 - **Unset means mainnet.** A fresh checkout running `npm run dev` points at mainnet contracts and mainnet RPCs. For development, `cp .env.example .env.local` (it contains `NEXT_PUBLIC_TESTNET=true`).
 - Testnet = Chia testnet11 + Sepolia + Base Sepolia. Mainnet = Chia + Ethereum + Base.
 - Everything network-dependent is a `TESTNET ? … : …` ternary in `config.tsx`. Keep it that way; do not scatter network checks or addresses through components.
-- That is the only env var. If you add another, add it to `.env.example` and to this section.
+- If you add another env var, add it to `.env.example` and to this section.
+
+The mainnet EVM RPC URLs, also inlined at build time and read only in `config.tsx`. Both are optional: if unset or empty, mainnet falls back to the legacy Infura URLs hard-coded there, so builds without them (Vercel, local dev) keep working.
+
+| Variable | Used for |
+| --- | --- |
+| `NEXT_PUBLIC_ETHEREUM_RPC_URL` | `ETHEREUM_NETWORK.rpcUrl` (mainnet only) |
+| `NEXT_PUBLIC_BASE_RPC_URL` | `BASE_NETWORK.rpcUrl` (mainnet only) |
+
+Testnet builds ignore them and keep the public Sepolia / Base Sepolia endpoints. They go to wagmi's `http()` transports and to the `rpcMap` in `wc/page.tsx`. Set them as GitHub repository *variables* (`vars.*`, not secrets; creating them needs repo admin) for `.github/workflows/cloudflare.yml`; a build only picks up a change when it is rebuilt. They are not set in Vercel, so Vercel builds keep using the Infura fallback while both deploys run. For now they hold the `warp-green-watcher` Alchemy key, which is public in the bundle; WG-17 tracks giving the site its own domain-restricted key.
 
 ## Architecture map
 
@@ -95,7 +104,9 @@ All flow state is in the URL (`step`, `from`, `to`, `token`, `recipient`, `amoun
 
 ### External services (all called from the browser)
 
-coinset.org RPC (`CHIA_NETWORK.rpcUrl`), EVM RPCs (`rpcUrl` per network), the Nostr relays in `NOSTR_CONFIG.relays`, the watcher API (`WATCHER_API_ROOT`, sibling `watcher` repo), WalletConnect, and `welcome-kits.kuhi.to` (Step 3). Because the code runs client-side, anything in `config.tsx` — including the RPC URLs with their keys and the WalletConnect project ids — is public. Never put a real secret in this repo or in a `NEXT_PUBLIC_*` variable.
+coinset.org RPC (`CHIA_NETWORK.rpcUrl`), EVM RPCs (`rpcUrl` per network; mainnet Ethereum/Base come from `NEXT_PUBLIC_ETHEREUM_RPC_URL` / `NEXT_PUBLIC_BASE_RPC_URL`), the Nostr relays in `NOSTR_CONFIG.relays`, the watcher API (`WATCHER_API_ROOT`, sibling `watcher` repo), WalletConnect, and `welcome-kits.kuhi.to` (Step 3). Because the code runs client-side, anything in `config.tsx` — including the RPC URLs with their keys and the WalletConnect project ids — is public. Never put a real secret in this repo or in a `NEXT_PUBLIC_*` variable.
+
+The EVM RPC URLs serve only reads; transactions are signed and sent through the user's wallet. Through wagmi/viem the app calls `eth_call` (contract reads, `useReadContracts` multicalls, the simulation `writeContract` runs before sending, and historical reads of the Base `L1Block` predeploy at the transaction's block in Step 2), `eth_blockNumber` (polling), `eth_getBalance`, `eth_getTransactionReceipt`, `eth_getTransactionByHash`, `eth_getBlockByNumber` (replacement detection), and Web3Modal's ENS lookups on mainnet. It does not call `eth_getLogs` or install filters: the `MessageSent` event is read from the transaction receipt, and history comes from the watcher API. Keep it that way, or check the provider's `eth_getLogs` block-range limits first (Alchemy's free tier allows 10 blocks).
 
 ## Wallets
 
@@ -167,7 +178,7 @@ This UI constructs transactions for real money. A mistake here usually does not 
 
 ## Deploys and incidents
 
-- Production is on Vercel (`@vercel/analytics` is mounted in `src/app/layout.tsx`); there is no deploy configuration or CI in the repo, so treat `master` as what users get and keep it building.
+- Production is moving from Vercel to the `warp-ui` Cloudflare Worker, which `.github/workflows/cloudflare.yml` deploys on every push to `master` (pull requests get `pr-<n>` previews). Vercel still builds, using the Infura fallback. `@vercel/analytics` is still mounted in `src/app/layout.tsx`. Treat `master` as what users get and keep it building.
 - Precedent for an emergency shutdown: during the August 2026 incident, `80ad6f6` added a `src/middleware.ts` that redirected every route to `/` and replaced the landing page with a notice; `6f3afd1` reverted it.
 
 ## Do not
