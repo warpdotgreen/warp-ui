@@ -56,7 +56,7 @@ The mainnet EVM RPC URLs, also inlined at build time and read only in `config.ts
 | `NEXT_PUBLIC_ETHEREUM_RPC_URL` | `ETHEREUM_NETWORK.rpcUrl` (mainnet only) |
 | `NEXT_PUBLIC_BASE_RPC_URL` | `BASE_NETWORK.rpcUrl` (mainnet only) |
 
-Testnet builds ignore them and keep the public Sepolia / Base Sepolia endpoints. They go to wagmi's `http()` transports and to the `rpcMap` in `wc/page.tsx`. Set them in Vercel's project environment variables and as GitHub repository *variables* (`vars.*`, not secrets) for `.github/workflows/cloudflare.yml`; a build only picks up a change when it is rebuilt.
+Testnet builds ignore them and keep the public Sepolia / Base Sepolia endpoints. They go to wagmi's `http()` transports and to the `rpcMap` in `wc/page.tsx`. Set them as GitHub repository *variables* (`vars.*`, not secrets; creating them needs repo admin) for `.github/workflows/cloudflare.yml`; a build only picks up a change when it is rebuilt. They are not set in Vercel, so Vercel mainnet builds fail by design (production is moving to the Cloudflare Worker). For now they hold the `warp-green-watcher` Alchemy key, which is public in the bundle; WG-17 tracks giving the site its own domain-restricted key.
 
 ## Architecture map
 
@@ -178,7 +178,7 @@ This UI constructs transactions for real money. A mistake here usually does not 
 
 ## Deploys and incidents
 
-- Production is on Vercel (`@vercel/analytics` is mounted in `src/app/layout.tsx`); there is no deploy configuration or CI in the repo, so treat `master` as what users get and keep it building.
+- Production is moving from Vercel to the `warp-ui` Cloudflare Worker, which `.github/workflows/cloudflare.yml` deploys on every push to `master` (pull requests get `pr-<n>` previews). Vercel can't build mainnet without the RPC variables above. `@vercel/analytics` is still mounted in `src/app/layout.tsx`. Treat `master` as what users get and keep it building.
 - Precedent for an emergency shutdown: during the August 2026 incident, `80ad6f6` added a `src/middleware.ts` that redirected every route to `/` and replaced the landing page with a notice; `6f3afd1` reverted it.
 
 ## Do not
