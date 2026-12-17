@@ -44,19 +44,19 @@ export const TESTNET = process.env.NEXT_PUBLIC_TESTNET === "true";
 ```
 
 - It is inlined at build time: one build serves exactly one network.
-- **Unset means mainnet.** A fresh checkout running `npm run dev` targets mainnet, and fails until the mainnet RPC URLs below are set. For development, `cp .env.example .env.local` (it contains `NEXT_PUBLIC_TESTNET=true`).
+- **Unset means mainnet.** A fresh checkout running `npm run dev` points at mainnet contracts and mainnet RPCs. For development, `cp .env.example .env.local` (it contains `NEXT_PUBLIC_TESTNET=true`).
 - Testnet = Chia testnet11 + Sepolia + Base Sepolia. Mainnet = Chia + Ethereum + Base.
 - Everything network-dependent is a `TESTNET ? … : …` ternary in `config.tsx`. Keep it that way; do not scatter network checks or addresses through components.
 - If you add another env var, add it to `.env.example` and to this section.
 
-The mainnet EVM RPC URLs, also inlined at build time and read only in `config.tsx`. They have no built-in default: a mainnet build (including `npm run dev` without `NEXT_PUBLIC_TESTNET=true`) throws if either is unset or empty.
+The mainnet EVM RPC URLs, also inlined at build time and read only in `config.tsx`. Both are optional: if unset or empty, mainnet falls back to the legacy Infura URLs hard-coded there, so builds without them (Vercel, local dev) keep working.
 
 | Variable | Used for |
 | --- | --- |
 | `NEXT_PUBLIC_ETHEREUM_RPC_URL` | `ETHEREUM_NETWORK.rpcUrl` (mainnet only) |
 | `NEXT_PUBLIC_BASE_RPC_URL` | `BASE_NETWORK.rpcUrl` (mainnet only) |
 
-Testnet builds ignore them and keep the public Sepolia / Base Sepolia endpoints. They go to wagmi's `http()` transports and to the `rpcMap` in `wc/page.tsx`. Set them as GitHub repository *variables* (`vars.*`, not secrets; creating them needs repo admin) for `.github/workflows/cloudflare.yml`; a build only picks up a change when it is rebuilt. They are not set in Vercel, so Vercel mainnet builds fail by design (production is moving to the Cloudflare Worker). For now they hold the `warp-green-watcher` Alchemy key, which is public in the bundle; WG-17 tracks giving the site its own domain-restricted key.
+Testnet builds ignore them and keep the public Sepolia / Base Sepolia endpoints. They go to wagmi's `http()` transports and to the `rpcMap` in `wc/page.tsx`. Set them as GitHub repository *variables* (`vars.*`, not secrets; creating them needs repo admin) for `.github/workflows/cloudflare.yml`; a build only picks up a change when it is rebuilt. They are not set in Vercel, so Vercel builds keep using the Infura fallback while both deploys run. For now they hold the `warp-green-watcher` Alchemy key, which is public in the bundle; WG-17 tracks giving the site its own domain-restricted key.
 
 ## Architecture map
 
@@ -178,7 +178,7 @@ This UI constructs transactions for real money. A mistake here usually does not 
 
 ## Deploys and incidents
 
-- Production is moving from Vercel to the `warp-ui` Cloudflare Worker, which `.github/workflows/cloudflare.yml` deploys on every push to `master` (pull requests get `pr-<n>` previews). Vercel can't build mainnet without the RPC variables above. `@vercel/analytics` is still mounted in `src/app/layout.tsx`. Treat `master` as what users get and keep it building.
+- Production is moving from Vercel to the `warp-ui` Cloudflare Worker, which `.github/workflows/cloudflare.yml` deploys on every push to `master` (pull requests get `pr-<n>` previews). Vercel still builds, using the Infura fallback. `@vercel/analytics` is still mounted in `src/app/layout.tsx`. Treat `master` as what users get and keep it building.
 - Precedent for an emergency shutdown: during the August 2026 incident, `80ad6f6` added a `src/middleware.ts` that redirected every route to `/` and replaced the landing page with a notice; `6f3afd1` reverted it.
 
 ## Do not
