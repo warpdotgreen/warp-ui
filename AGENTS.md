@@ -28,7 +28,7 @@ npm with `package-lock.json`. `package.json` pins `engines.node` to `24.x`.
 
 Verified on `master` (December 2026, Node v26.12.1 — npm prints an `EBADENGINE` warning because of the `24.x` pin, but everything runs): `npm ci`, `npm run lint` (clean) and `npm run build` (exit 0, all 7 routes prerendered as static) succeed. `npm run dev` and `npm run start` were not exercised.
 
-`npm run build` is noisy even when it succeeds: while prerendering, `ChiaWalletManager/wallets/sage.tsx` runs `SignClient.init(...)` at module load, and its `localStorage`-backed storage throws on the server (under Node 26: `Cannot read properties of undefined (reading 'getItem')`, logged about a dozen times). Trust the exit code and the route table, not the absence of stack traces — and do not add more module-level browser access.
+Under Node 26, `npm run build` prints a few `ExperimentalWarning: localStorage is not available because --localstorage-file was not provided` lines while prerendering; they are harmless. Trust the exit code and the route table. Wallet clients are created lazily on first use (Sage's `SignClient.init` used to run at module load and log a dozen `Cannot read properties of undefined (reading 'getItem')` errors during the build) — do not add module-level browser access.
 
 A build with `NEXT_PUBLIC_TESTNET` unset bakes in mainnet config. That is fine for checking that the build passes; it does not deploy or send anything.
 
@@ -158,8 +158,8 @@ This UI constructs transactions for real money. A mistake here usually does not 
 
 **Browser state**
 - localStorage keys in use: `walletConnected`, `walletAddress`, `bls_retries`, `beta-banner-closed`, the WalletConnect stores prefixed `sage-wc-data:` and `chia-wc-data:`, plus wagmi/Web3Modal's own keys.
-- Disconnecting Sage or WalletConnect calls `localStorage.clear()`, which also drops the EVM wallet session and every key above.
-- `wc/page.tsx` writes wagmi's store by hand with mainnet chain ids (`8453`, `1`) regardless of `TESTNET`.
+- Disconnecting Sage or WalletConnect removes only that wallet's own `sage-wc-data:` / `chia-wc-data:` keys (`CustomWalletConnectStorage.clear()`); `WalletContext` then removes `walletConnected` and `walletAddress`. The EVM session and other keys are left alone.
+- `wc/page.tsx` writes wagmi's store by hand, using the chain ids of `BASE_NETWORK` and `ETHEREUM_NETWORK` from `config.tsx`.
 - BLS runs from wasm. `initializeBLSWithRetries` plus the `bls_retries` reload loop in Steps 1 and 3 exist because initialisation fails intermittently. The wasm is served through the CopyPlugin entry and the `/:path*/blsjs.wasm` rewrite in `next.config.mjs`.
 
 **Rendering constraints**

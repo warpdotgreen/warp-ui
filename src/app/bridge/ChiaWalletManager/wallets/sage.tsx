@@ -48,13 +48,20 @@ async function reset(signClient: SignClient) {
   })
 }
 
-const signClient = SignClient.init({
-  projectId: WALLETCONNECT_PROJECT_ID_XCH,
-  metadata: xchWcMetadata,
-  storage: new CustomWalletConnectStorage("sage-wc-data")
-})
+const storage = new CustomWalletConnectStorage("sage-wc-data")
+
+// Created on first use in the browser, not at module load: the storage is backed by
+// localStorage, which does not exist while Next.js prerenders on the server.
+let signClient: ReturnType<typeof SignClient.init> | undefined
 
 async function getClient() {
+  if (!signClient) {
+    signClient = SignClient.init({
+      projectId: WALLETCONNECT_PROJECT_ID_XCH,
+      metadata: xchWcMetadata,
+      storage,
+    })
+  }
   return await signClient
 }
 
@@ -156,8 +163,8 @@ async function disconnectSage() {
   } catch(_) {
     console.log(_);
   } finally {
-    console.log('Clearing local storage...')
-    localStorage.clear()
+    console.log('Clearing Sage WalletConnect storage...')
+    storage.clear()
   }
 }
 

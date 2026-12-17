@@ -76,8 +76,10 @@ function WalletConnectAutoConnect() {
         const addr: string = (result as any)[0];
 
         localStorage.setItem("wagmi.recentConnectorId", "\"walletConnect\"");
-        localStorage.setItem("wagmi.walletConnect.requestedChains", "[8453,1]");
-        localStorage.setItem("wagmi.store", '{"state":{"connections":{"__type":"Map","value":[["281a266e4cb",{"accounts":["' + addr + '"],"chainId":8453,"connector":{"id":"walletConnect","name":"WalletConnect","type":"walletConnect","uid":"281a266e4cb"}}]]},"chainId":8453,"current":"281a266e4cb"},"version":2}');
+        const baseChainId = BASE_NETWORK.chainId!;
+        const ethereumChainId = ETHEREUM_NETWORK.chainId!;
+        localStorage.setItem("wagmi.walletConnect.requestedChains", "[" + baseChainId + "," + ethereumChainId + "]");
+        localStorage.setItem("wagmi.store", '{"state":{"connections":{"__type":"Map","value":[["281a266e4cb",{"accounts":["' + addr + '"],"chainId":' + baseChainId + ',"connector":{"id":"walletConnect","name":"WalletConnect","type":"walletConnect","uid":"281a266e4cb"}}]]},"chainId":' + baseChainId + ',"current":"281a266e4cb"},"version":2}');
         localStorage.setItem("@w3m/connected_connector", "WALLET_CONNECT");
 
         console.log('yay! - just refresh the page');
