@@ -1319,7 +1319,7 @@ declare module 'wagmi' {
   }
 }
 
-export const WALLETCONNECT_PROJECT_ID_ETH = '220c4f374c17587d30ed3f1b8aaaa279'
+export const WALLETCONNECT_PROJECT_ID_ETH = 'd990018b9628df92b2b07168411d003b'
 export const WALLETCONNECT_PROJECT_ID_XCH = '220c4f374c17587d30ed3f1b8aaaa279'
 
 export const xchWcMetadata = {
