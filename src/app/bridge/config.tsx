@@ -1319,8 +1319,8 @@ declare module 'wagmi' {
   }
 }
 
-export const WALLETCONNECT_PROJECT_ID_ETH = 'e47a64f2fc7214f6c9f71b8b71e5e786'
-export const WALLETCONNECT_PROJECT_ID_XCH = '777b63154ba9ec11877caf45a17b523e'
+export const WALLETCONNECT_PROJECT_ID_ETH = '220c4f374c17587d30ed3f1b8aaaa279'
+export const WALLETCONNECT_PROJECT_ID_XCH = '220c4f374c17587d30ed3f1b8aaaa279'
 
 export const xchWcMetadata = {
   name: 'warp.green Bridge XCH Interface',
