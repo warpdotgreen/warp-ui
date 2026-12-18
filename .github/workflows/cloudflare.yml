@@ -43,6 +43,10 @@ jobs:
       # unset it expands to an empty string and the build falls back to the legacy Infura URL.
       NEXT_PUBLIC_ETHEREUM_RPC_URL: ${{ vars.NEXT_PUBLIC_ETHEREUM_RPC_URL }}
       NEXT_PUBLIC_BASE_RPC_URL: ${{ vars.NEXT_PUBLIC_BASE_RPC_URL }}
+      # Pull request previews only: if the PREVIEW_WATCHER_API_ROOT repository variable is set,
+      # previews read explorer data from that watcher instead of watcher-api.warp.green.
+      # Production builds never use it.
+      NEXT_PUBLIC_WATCHER_API_ROOT: ${{ github.event_name == 'pull_request' && vars.PREVIEW_WATCHER_API_ROOT || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
