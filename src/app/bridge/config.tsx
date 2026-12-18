@@ -6,7 +6,11 @@ import { getWrappedERC20AssetID } from "./drivers/erc20bridge"
 
 export const TESTNET = process.env.NEXT_PUBLIC_TESTNET === "true";
 
-export const WATCHER_API_ROOT = TESTNET ? 'https://watcher-api.testnet.warp.green/' : 'https://watcher-api.warp.green/';
+// Optional override, e.g. a preview build pointed at a different watcher. Unset means the default.
+const WATCHER_API_ROOT_OVERRIDE = process.env.NEXT_PUBLIC_WATCHER_API_ROOT;
+export const WATCHER_API_ROOT = WATCHER_API_ROOT_OVERRIDE
+  ? WATCHER_API_ROOT_OVERRIDE.replace(/\/*$/, '/')
+  : TESTNET ? 'https://watcher-api.testnet.warp.green/' : 'https://watcher-api.warp.green/';
 export const STATUS_URL = TESTNET ? 'https://warp-validators.bufflehead.org/' : 'https://status.warp.green/';
 
 export enum NetworkType {

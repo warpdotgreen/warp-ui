@@ -55,6 +55,7 @@ The mainnet EVM RPC URLs, also inlined at build time and read only in `config.ts
 | --- | --- |
 | `NEXT_PUBLIC_ETHEREUM_RPC_URL` | `ETHEREUM_NETWORK.rpcUrl` (mainnet only) |
 | `NEXT_PUBLIC_BASE_RPC_URL` | `BASE_NETWORK.rpcUrl` (mainnet only) |
+| `NEXT_PUBLIC_WATCHER_API_ROOT` | Optional override of `WATCHER_API_ROOT` (explorer and landing-page data). Unset means `watcher-api.warp.green` (or the testnet one). In `.github/workflows/cloudflare.yml` it is set only for pull request previews, from the `PREVIEW_WATCHER_API_ROOT` repository variable. |
 
 Testnet builds ignore them and keep the public Sepolia / Base Sepolia endpoints. They go to wagmi's `http()` transports and to the `rpcMap` in `wc/page.tsx`. Set them as GitHub repository *variables* (`vars.*`, not secrets; creating them needs repo admin) for `.github/workflows/cloudflare.yml`; a build only picks up a change when it is rebuilt. They are not set in Vercel, so Vercel builds keep using the Infura fallback while both deploys run. For now they hold the `warp-green-watcher` Alchemy key, which is public in the bundle; WG-17 tracks giving the site its own domain-restricted key.
 
