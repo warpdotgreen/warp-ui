@@ -79,8 +79,15 @@ function WalletConnectAutoConnect() {
         const baseChainId = BASE_NETWORK.chainId!;
         const ethereumChainId = ETHEREUM_NETWORK.chainId!;
         localStorage.setItem("wagmi.walletConnect.requestedChains", "[" + baseChainId + "," + ethereumChainId + "]");
-        localStorage.setItem("wagmi.store", '{"state":{"connections":{"__type":"Map","value":[["281a266e4cb",{"accounts":["' + addr + '"],"chainId":' + baseChainId + ',"connector":{"id":"walletConnect","name":"WalletConnect","type":"walletConnect","uid":"281a266e4cb"}}]]},"chainId":' + baseChainId + ',"current":"281a266e4cb"},"version":2}');
-        localStorage.setItem("@w3m/connected_connector", "WALLET_CONNECT");
+        localStorage.setItem("wagmi.store", '{"state":{"connections":{"__type":"Map","value":[["281a266e4cb",{"accounts":["' + addr + '"],"chainId":' + baseChainId + ',"connector":{"id":"walletConnect","name":"WalletConnect","type":"walletConnect","uid":"281a266e4cb"}}]]},"chainId":' + baseChainId + ',"current":"281a266e4cb"},"version":3}');
+        localStorage.setItem("@appkit/eip155:connected_connector_id", "walletConnect");
+        localStorage.setItem("@appkit/active_namespace", "eip155");
+        localStorage.setItem("@appkit/active_caip_network_id", "eip155:" + baseChainId);
+        localStorage.setItem("@appkit/connected_namespaces", "eip155");
+        localStorage.setItem("@appkit/connection_status", "connected");
+        localStorage.setItem("@appkit/connections", JSON.stringify({
+          eip155: [{ accounts: [{ address: addr }], connectorId: "walletConnect" }]
+        }));
 
         console.log('yay! - just refresh the page');
         (window as any).eth_wc_uri = 'connected';

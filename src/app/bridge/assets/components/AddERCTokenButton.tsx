@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button"
 import { useState } from "react"
 import { cn } from "@/lib/utils"
 import { toast } from "sonner"
-import { useWalletInfo } from "@web3modal/wagmi/react"
+import { useWalletInfo } from "@reown/appkit/react"
 import { useAccount, useSwitchChain } from "wagmi"
 import { wagmiConfig } from "../../config"
 

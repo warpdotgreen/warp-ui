@@ -26,7 +26,7 @@ export async function buildSpendBundle(
   sb.coinSpends = coinSpends;
   sb.aggregatedSignature = Buffer.from(
     AugSchemeMPL.aggregate(
-      sigs.map((sig) => G2Element.from_bytes(Buffer.from(sig, "hex")))
+      sigs.map((sig) => G2Element.from_bytes(new Uint8Array(Buffer.from(sig, "hex"))))
     ).serialize()
   ).toString("hex");
 

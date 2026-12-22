@@ -4,11 +4,11 @@ Guidance for coding agents working in this repo. Keep it current: if you change 
 
 ## What this is
 
-The warp.green web frontend (package name `bridge-ui`): the landing page, the message explorer, and the bridge interface people use to move real funds between Chia and Base/Ethereum. Next.js 14 App Router, React 18, strict TypeScript, Tailwind + shadcn/ui.
+The warp.green web frontend (package name `bridge-ui`): the landing page, the message explorer, and the bridge interface people use to move real funds between Chia and Base/Ethereum. Next.js 16 App Router, React 18, strict TypeScript, Tailwind + shadcn/ui.
 
 There is no backend in this repo (no API routes, no server actions). Every transaction is built in the user's browser:
 
-- **EVM side**: wagmi v2 + Web3Modal v4 (`@web3modal/wagmi`) + viem, with ethers v6 for encoding/parsing.
+- **EVM side**: wagmi v3 + Reown AppKit v2 (`@reown/appkit`, `@reown/appkit-adapter-wagmi`) + viem, with ethers v6 for encoding/parsing.
 - **Chia side**: `greenwebjs` + `clvm` build spend bundles by hand from a wallet-provided *offer*, and push them to a coinset.org full-node RPC.
 - **Validator signatures** are read from Nostr relays (`nostr-tools`).
 
@@ -21,14 +21,14 @@ npm with `package-lock.json`. `package.json` pins `engines.node` to `24.x`.
 | Command | What it does |
 | --- | --- |
 | `npm ci` | Install. |
-| `npm run dev` | `next dev` on http://localhost:3000. |
-| `npm run lint` | `next lint` (`next/core-web-vitals`). |
-| `npm run build` | `next build` — also the only type-check. |
+| `npm run dev` | `next dev --webpack` on http://localhost:3000. |
+| `npm run lint` | `eslint` (flat config in `eslint.config.mjs`, Next core-web-vitals). |
+| `npm run build` | `next build --webpack` — also the only type-check. `--webpack` keeps the `CopyPlugin` wasm config in `next.config.mjs` working; Next 16 otherwise defaults to Turbopack. |
 | `npm run start` | Serve the production build. |
 
-Verified on `master` (December 2026, Node v26.12.1 — npm prints an `EBADENGINE` warning because of the `24.x` pin, but everything runs): `npm ci`, `npm run lint` (clean) and `npm run build` (exit 0, all 7 routes prerendered as static) succeed. `npm run dev` and `npm run start` were not exercised.
+Verified on Node v24.14.1: `npm ci`, `npm run lint` (clean) and `npm run build` (exit 0, all 7 routes prerendered as static) succeed. `npm run dev` and `npm run start` were not exercised.
 
-Under Node 26, `npm run build` prints a few `ExperimentalWarning: localStorage is not available because --localstorage-file was not provided` lines while prerendering; they are harmless. Trust the exit code and the route table. Wallet clients are created lazily on first use (Sage's `SignClient.init` used to run at module load and log a dozen `Cannot read properties of undefined (reading 'getItem')` errors during the build) — do not add module-level browser access.
+`npm run build` prints a React 18 deprecation warning from Next 16; it is harmless until React 19. Under Node 26, it also prints a few `ExperimentalWarning: localStorage is not available because --localstorage-file was not provided` lines while prerendering. Trust the exit code and the route table. Wallet clients are created lazily on first use (Sage's `SignClient.init` used to run at module load and log a dozen `Cannot read properties of undefined (reading 'getItem')` errors during the build) — do not add module-level browser access.
 
 A build with `NEXT_PUBLIC_TESTNET` unset bakes in mainnet config. That is fine for checking that the build passes; it does not deploy or send anything.
 
@@ -66,7 +66,7 @@ src/app/
   explorer/                          message explorer (watcher API); links back into /bridge steps
   bridge/
     config.tsx                       ALL network, token, validator, relay, WalletConnect config
-    layout.tsx, ClientProvider.tsx   WagmiProvider + ChiaWalletProvider, Web3Modal, window.Buffer shim
+    layout.tsx, ClientProvider.tsx   WagmiProvider + ChiaWalletProvider, AppKit, window.Buffer shim
     page.tsx, MultiStepForm.tsx      step router driven by URL query params
     steps/StepZero.tsx               pick token / networks / amount
     steps/StepOne.tsx                confirm + send source-chain tx (amount, tip, toll math lives here)
@@ -106,7 +106,7 @@ All flow state is in the URL (`step`, `from`, `to`, `token`, `recipient`, `amoun
 
 coinset.org RPC (`CHIA_NETWORK.rpcUrl`), EVM RPCs (`rpcUrl` per network; mainnet Ethereum/Base come from `NEXT_PUBLIC_ETHEREUM_RPC_URL` / `NEXT_PUBLIC_BASE_RPC_URL`), the Nostr relays in `NOSTR_CONFIG.relays`, the watcher API (`WATCHER_API_ROOT`, sibling `watcher` repo), and WalletConnect. Because the code runs client-side, anything in `config.tsx` — including the RPC URLs with their keys and the WalletConnect project ids — is public. Never put a real secret in this repo or in a `NEXT_PUBLIC_*` variable.
 
-The EVM RPC URLs serve only reads; transactions are signed and sent through the user's wallet. Through wagmi/viem the app calls `eth_call` (contract reads, `useReadContracts` multicalls, the simulation `writeContract` runs before sending, and historical reads of the Base `L1Block` predeploy at the transaction's block in Step 2), `eth_blockNumber` (polling), `eth_getBalance`, `eth_getTransactionReceipt`, `eth_getTransactionByHash`, `eth_getBlockByNumber` (replacement detection), and Web3Modal's ENS lookups on mainnet. It does not call `eth_getLogs` or install filters: the `MessageSent` event is read from the transaction receipt, and history comes from the watcher API. Keep it that way, or check the provider's `eth_getLogs` block-range limits first (Alchemy's free tier allows 10 blocks).
+The EVM RPC URLs serve only reads; transactions are signed and sent through the user's wallet. Through wagmi/viem the app calls `eth_call` (contract reads, `useReadContracts` multicalls, the simulation `writeContract` runs before sending, and historical reads of the Base `L1Block` predeploy at the transaction's block in Step 2), `eth_blockNumber` (polling), `eth_getBalance`, `eth_getTransactionReceipt`, `eth_getTransactionByHash`, `eth_getBlockByNumber` (replacement detection), and AppKit's ENS lookups on mainnet. It does not call `eth_getLogs` or install filters: the `MessageSent` event is read from the transaction receipt, and history comes from the watcher API. Keep it that way, or check the provider's `eth_getLogs` block-range limits first (Alchemy's free tier allows 10 blocks).
 
 ## Wallets
 
@@ -119,7 +119,7 @@ Chia wallets implement `WalletConfig` in `ChiaWalletManager/wallets/index.ts` (`
 | WalletConnect (Chia reference wallet) | `wallets/walletconnect.tsx` | WalletConnect (`chia_getCurrentAddress`, `chia_getWallets`, `chia_createOfferForIds`, `chia_addCATToken`) | maps asset ids to wallet ids; errors if a CAT wallet is missing |
 | Manual offer | `steps/OrOffer.tsx` | user pastes `offer1…` | must keep working for every Chia-side action |
 
-EVM wallets go through Web3Modal/wagmi (`ClientProvider.tsx`, `wagmiConfig` in `config.tsx`). Two spots bypass wagmi and behave differently per wallet: `AddERCTokenButton.tsx` calls `window.ethereum` directly, and the insufficient-balance guard in `StepOne.tsx` only runs when the wallet reports itself as MetaMask.
+EVM wallets go through AppKit/wagmi (`ClientProvider.tsx`, `wagmiConfig` in `config.tsx`). Two spots bypass wagmi and behave differently per wallet: `AddERCTokenButton.tsx` calls `window.ethereum` directly, and the insufficient-balance guard in `StepOne.tsx` only runs when the wallet reports itself as MetaMask.
 
 A wallet change has to be checked against all of the above; the three Chia wallets return addresses and offers in different shapes.
 
@@ -157,9 +157,9 @@ This UI constructs transactions for real money. A mistake here usually does not 
 - Listing a CAT follows `.github/pull_request_template.md` and `docs/users/creating-a-new-wrapped-cat.md`, and comes with docs and watcher PRs. Set `memecoin: true` and/or an `additionalWarning` when the ticker could mislead.
 
 **Browser state**
-- localStorage keys in use: `walletConnected`, `walletAddress`, `bls_retries`, `beta-banner-closed`, the WalletConnect stores prefixed `sage-wc-data:` and `chia-wc-data:`, plus wagmi/Web3Modal's own keys.
+- localStorage keys in use: `walletConnected`, `walletAddress`, `bls_retries`, `beta-banner-closed`, the WalletConnect stores prefixed `sage-wc-data:` and `chia-wc-data:`, plus wagmi/AppKit's own keys.
 - Disconnecting Sage or WalletConnect removes only that wallet's own `sage-wc-data:` / `chia-wc-data:` keys (`CustomWalletConnectStorage.clear()`); `WalletContext` then removes `walletConnected` and `walletAddress`. The EVM session and other keys are left alone.
-- `wc/page.tsx` writes wagmi's store by hand, using the chain ids of `BASE_NETWORK` and `ETHEREUM_NETWORK` from `config.tsx`.
+- `wc/page.tsx` writes wagmi's store by hand (currently store `version: 3` for wagmi v3) plus AppKit's `@appkit/*` connection keys, using the chain ids of `BASE_NETWORK` and `ETHEREUM_NETWORK` from `config.tsx`. Keep the store version and connection keys in sync with the installed wagmi/AppKit versions.
 - BLS runs from wasm. `initializeBLSWithRetries` plus the `bls_retries` reload loop in Steps 1 and 3 exist because initialisation fails intermittently. The wasm is served through the CopyPlugin entry and the `/:path*/blsjs.wasm` rewrite in `next.config.mjs`.
 
 **Rendering constraints**
@@ -174,7 +174,8 @@ This UI constructs transactions for real money. A mistake here usually does not 
 - User-facing errors go through `sonner` toasts with a stable `id`.
 - New UI primitives come from shadcn/ui into `src/components/ui`.
 - Commit subjects are short and lower-case (`add EURe`, `sig lookup fix`); token listings are `Add <TICKER>` on a branch named after the token, merged by PR into `master`.
-- Several imports are not declared in `package.json` and resolve only transitively: `@walletconnect/sign-client`, `@walletconnect/types`, `@walletconnect/ethereum-provider`, `clvm`, `bech32`, `date-fns`. A dependency bump can remove them; check `npm run build` after any change to `package.json` or the lockfile.
+- `@walletconnect/sign-client`, `@walletconnect/types`, `@walletconnect/ethereum-provider`, `clvm`, `bech32` and `date-fns` are imported directly and declared in `package.json` (some also arrive transitively through `greenwebjs`/AppKit). Keep them declared and run `npm run build` after any change to `package.json` or the lockfile.
+- `package.json` `overrides` hold `es-toolkit`, `zod` and AppKit's `semver` at patched versions to keep `npm audit` clean while AppKit 2.0.0 pins older ranges. Re-check whether they are still needed when upgrading AppKit, wagmi or viem.
 
 ## Deploys and incidents
 

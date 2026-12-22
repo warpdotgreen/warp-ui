@@ -1,11 +1,11 @@
 "use client"
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { useWalletInfo, useWeb3Modal } from '@web3modal/wagmi/react'
+import { useWalletInfo, useAppKit } from '@reown/appkit/react'
 import { useAccount } from 'wagmi'
 
 export default function EthereumWalletButton() {
-  const { open } = useWeb3Modal()
+  const { open } = useAppKit()
   const { walletInfo } = useWalletInfo()
   const account = useAccount()
   const isConnected = Boolean(walletInfo?.name)

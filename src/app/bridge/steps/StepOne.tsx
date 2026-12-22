@@ -16,7 +16,7 @@ import { toast } from "sonner"
 import { useWallet } from "../ChiaWalletManager/WalletContext"
 import { BaseIcon, ChiaIcon, ETHIcon } from "../components/Icons/ChainIcons"
 import { cn, withToolTip } from "@/lib/utils"
-import { useWalletInfo, useWeb3Modal, useWeb3ModalState } from "@web3modal/wagmi/react"
+import { useWalletInfo, useAppKit } from "@reown/appkit/react"
 import { erc20Abi } from "viem"
 import OrPasteOffer from "./OrOffer"
 import Link from "next/link"
@@ -597,7 +597,7 @@ function ActionButton({
   const wagmiChainId = useChainId()
   const { switchChainAsync, status } = useSwitchChain({ config: wagmiConfig })
   const { address } = useAccount()
-  const { open } = useWeb3Modal()
+  const { open } = useAppKit()
   const { walletInfo } = useWalletInfo()
   const searchParams = useSearchParams()
   const token = searchParams.get('token') as string
