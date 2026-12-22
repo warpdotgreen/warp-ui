@@ -1,7 +1,7 @@
-import { defaultWagmiConfig } from "@web3modal/wagmi"
+import { WagmiAdapter } from "@reown/appkit-adapter-wagmi"
 import { ethers } from "ethers"
 import { http } from 'wagmi'
-import { sepolia, baseSepolia, mainnet, base } from 'wagmi/chains'
+import { sepolia, baseSepolia, mainnet, base } from '@reown/appkit/networks'
 import { getWrappedERC20AssetID } from "./drivers/erc20bridge"
 
 export const TESTNET = process.env.NEXT_PUBLIC_TESTNET === "true";
@@ -1342,19 +1342,22 @@ export const ethWcMetadata = {
   ]
 }
 
-export const wagmiConfig = defaultWagmiConfig({
-  chains: [
-    TESTNET ? baseSepolia : base,
-    TESTNET ? sepolia : mainnet,
-  ],
+export const appKitNetworks = [
+  TESTNET ? baseSepolia : base,
+  TESTNET ? sepolia : mainnet,
+] as const
+
+export const wagmiAdapter = new WagmiAdapter({
+  networks: [...appKitNetworks],
   projectId: WALLETCONNECT_PROJECT_ID_ETH,
   ssr: true,
-  metadata: ethWcMetadata,
   transports: {
     [TESTNET ? baseSepolia.id : base.id]: http(BASE_NETWORK.rpcUrl),
     [TESTNET ? sepolia.id : mainnet.id]: http(ETHEREUM_NETWORK.rpcUrl),
   }
 })
+
+export const wagmiConfig = wagmiAdapter.wagmiConfig
 
 export const NOSTR_CONFIG = {
   relays: TESTNET ? [
