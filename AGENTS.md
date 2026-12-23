@@ -179,7 +179,7 @@ This UI constructs transactions for real money. A mistake here usually does not 
 
 ## Deploys and incidents
 
-- Production is moving from Vercel to the `warp-ui` Cloudflare Worker, which `.github/workflows/cloudflare.yml` deploys on every push to `master` (pull requests get `pr-<n>` previews). Vercel still builds, using the Infura fallback. `@vercel/analytics` is still mounted in `src/app/layout.tsx`. Treat `master` as what users get and keep it building.
+- Production is moving from Vercel to the `warp-ui` Cloudflare Worker, which `.github/workflows/cloudflare.yml` deploys on every push to `master` (pull requests get `pr-<n>` previews). `vercel.json` disables automatic Vercel production and preview deployments on branches containing this file. Existing Vercel deployments keep serving their last build. `@vercel/analytics` is still mounted in `src/app/layout.tsx`. Keep `master` building.
 - Precedent for an emergency shutdown: during the August 2026 incident, `80ad6f6` added a `src/middleware.ts` that redirected every route to `/` and replaced the landing page with a notice; `6f3afd1` reverted it.
 
 ## Do not
